@@ -1,3 +1,9 @@
+# 免费公网演示
+
+使用后端仓库的 [render-free.yaml](https://github.com/gaoshou001/EchoMind/blob/main/render-free.yaml) 可一次创建免费 API 和本 Vue 站点。操作步骤见 [免费部署说明](https://github.com/gaoshou001/EchoMind/blob/main/RENDER_FREE_DEPLOYMENT.md)。
+
+手动创建 Static Site 时设置 `VITE_DEMO_MODE=true`、`VITE_DEFAULT_BACKEND=python` 和 `VITE_PYTHON_API_URL=免费后端的HTTPS根地址`，然后构建。此模式使用服务端签发的临时访客身份，支持冷启动等待和会话失效恢复；不需要访客填写模型 Key 或管理员 Token。界面保留对话、只读知识检索和 Skills，关闭文档写入、评测、Skills 热加载及 Java 切换。未开启该变量时维持原完整后端的调用方式。
+
 # 在 Render 展示原 Vue 页面
 
 前端仓库为 `gaoshou001/EchoMindFrontend`，使用 Static Site。页面能打开与聊天可用是两项独立的检查：聊天还需要已部署并验证成功的 Python 后端。

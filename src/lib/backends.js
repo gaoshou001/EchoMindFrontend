@@ -1,4 +1,6 @@
 import { pollEvaluation } from './evaluationJobs.js'
+import { createDemoSessionClient } from './demoSession.js'
+export const isFreeDemo = import.meta.env.VITE_DEMO_MODE === 'true'
 const DEFAULT_BACKENDS = {
   python: {
     id: 'python',
@@ -18,7 +20,7 @@ export function createInitialSettings() {
   const saved = readSettings()
   return {
     pythonToken: '',
-    backend: saved.backend || import.meta.env.VITE_DEFAULT_BACKEND || 'python',
+    backend: isFreeDemo ? 'python' : saved.backend || import.meta.env.VITE_DEFAULT_BACKEND || 'python',
     userId: saved.userId || 'u1001',
     conversationId: saved.conversationId || '',
     endpoints: {
@@ -150,7 +152,7 @@ function normalizeChatResponse(type, raw) {
     primaryAgent: raw.primary_agent || raw.primaryAgent || '',
     supportingAgents: raw.supporting_agents || raw.supportingAgents || [],
     routingReason: raw.routing_reason || raw.routingReason || '',
-    routingConfidence: Number(raw.routing_confidence ?? raw.routingConfidence ?? 0),
+    routingConfidence: raw.mode === 'free_demo' ? null : Number(raw.routing_confidence ?? raw.routingConfidence ?? 0),
     entities: raw.entities || {},
     intentConfidence: Number(raw.intent_confidence ?? raw.intentConfidence ?? 0),
     intentSourceScores: raw.intent_source_scores || raw.intentSourceScores || {},
@@ -178,11 +180,21 @@ function normalizeToolTraceResponse(raw) {
 }
 
 const chatAttempts = new Map()
+let demoRequest
 async function requestFor(type, settings, path, options = {}) {
+  const baseUrl = backendMeta(type, settings).baseUrl
+  if (isFreeDemo && type === 'python' && (path === '/chat' || path.startsWith('/trace/'))) {
+    if (!demoRequest) {
+      let storage
+      try { storage = globalThis.sessionStorage } catch {}
+      demoRequest = createDemoSessionClient(requestJson, storage)
+    }
+    return demoRequest(baseUrl, path, options)
+  }
   const headers = new Headers(options.headers || {})
   if (type === 'python' && settings.pythonToken) headers.set('Authorization', `Bearer ${settings.pythonToken}`)
   return requestJson(backendMeta(type, settings).baseUrl, path, { ...options, headers,
-    signal: options.signal || AbortSignal.timeout(path === '/chat' ? 55000 : 20000) })
+    signal: options.signal || AbortSignal.timeout(isFreeDemo && path === '/health' ? 120000 : path === '/chat' ? 55000 : 20000) })
 }
 
 async function requestJson(baseUrl, path, options = {}) {

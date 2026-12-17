@@ -472,3 +472,12 @@ summary::-webkit-details-marker { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *:before, *:after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+.demo-notice {
+  margin: 0;
+  padding: 10px 24px;
+  color: #625b4b;
+  background: #faf6ed;
+  border-bottom: 1px solid #e9e2d5;
+  font-size: 12px;
+  line-height: 1.6;
+}

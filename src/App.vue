@@ -58,7 +58,7 @@
           </span>
           <div class="backend-tabs" aria-label="选择后端">
             <button
-              v-for="backend in ['java', 'python']"
+              v-for="backend in isFreeDemo ? ['python'] : ['java', 'python']"
               :key="backend"
               :class="{ active: settings.backend === backend }"
               :aria-pressed="settings.backend === backend"
@@ -72,6 +72,9 @@
           </button>
         </div>
       </header>
+      <p v-if="isFreeDemo" class="demo-notice" role="note">
+        在线演示 · 首次连接可能需要约一分钟。对话临时保存；示例政策为虚构资料，不会执行真实退款或创建工单。
+      </p>
       <div v-if="toast" class="toast" role="status">
         <AppIcon name="chat" />
         {{ toast }}
@@ -258,7 +261,8 @@
               </div>
               <AppIcon name="document" />
             </div>
-            <form @submit.prevent="performAction('import', submitKnowledge)">
+            <p v-if="isFreeDemo" class="form-hint">公开演示使用预置知识，暂不开放文档写入。可以搜索左侧知识库并在对话中体验检索回答。</p>
+            <form v-else @submit.prevent="performAction('import', submitKnowledge)">
               <label>
                 <span>文档标题</span>
                 <input v-model="docTitle" required placeholder="例如：退款补充政策" />
@@ -288,7 +292,7 @@
               <span class="kicker">LOADED SKILLS</span>
               <h2>已加载能力</h2>
             </div>
-            <button class="text-button" :disabled="busy" @click="performAction('skills', reloadSkillSet)">
+            <button v-if="!isFreeDemo" class="text-button" :disabled="busy" @click="performAction('skills', reloadSkillSet)">
               <AppIcon name="refresh" />
               重新加载
             </button>
@@ -311,9 +315,9 @@
             <h1>评测中心</h1>
             <p>检查意图识别、回复质量与回归结果。</p>
           </div>
-          <button @click="performAction('evaluation', runEvaluation)" :disabled="busy">
+          <button @click="performAction('evaluation', runEvaluation)" :disabled="busy || isFreeDemo">
             <AppIcon :name="busy && pendingAction === 'evaluation' ? 'refresh' : 'play'" :class="{ spinning: busy && pendingAction === 'evaluation' }" />
-            {{ busy && pendingAction === 'evaluation' ? '评测运行中' : '运行评测' }}
+            {{ isFreeDemo ? '演示版未开放' : busy && pendingAction === 'evaluation' ? '评测运行中' : '运行评测' }}
           </button>
         </div>
         <div v-if="evalData" class="evaluation-content">
@@ -387,7 +391,7 @@
             <AppIcon name="chart" />
           </span>
           <h2>{{ busy && pendingAction === 'evaluation' ? '正在检验每一份答案。' : '了解 Agent 的表现' }}</h2>
-          <p>{{ busy && pendingAction === 'evaluation' ? '评测需要一些时间，结果返回后会显示在这里。' : '运行一次评测，了解 Agent 的表现与改进空间。' }}</p>
+          <p>{{ isFreeDemo ? '公共演示暂不开放批量评测。可以通过对话页体验 Agent，通过知识库页查看检索结果。' : busy && pendingAction === 'evaluation' ? '评测需要一些时间，结果返回后会显示在这里。' : '运行一次评测，了解 Agent 的表现与改进空间。' }}</p>
           <div class="evaluation-dimensions">
             <span>意图识别</span>
             <span>回复质量</span>
@@ -433,7 +437,7 @@
           <span>会话 ID</span>
           <input v-model="connectionDraft.conversationId" placeholder="留空以自动生成" />
         </label>
-        <label v-if="settings.backend === 'python'">
+        <label v-if="settings.backend === 'python' && !isFreeDemo">
           <span>API 访问 Token（启用鉴权时填写，仅本页保存）</span>
           <input v-model="connectionDraft.pythonToken" type="password" autocomplete="off" placeholder="不是模型 API Key" />
         </label>
@@ -467,6 +471,7 @@ import {
   addKnowledge,
   backendMeta,
   createInitialSettings,
+  isFreeDemo,
   reloadSkills,
   requestChat,
   requestHealth,
@@ -625,7 +630,12 @@ function switchBackend(type) {
 }
 
 async function refreshConsole() {
-  await Promise.allSettled([checkHealth(), loadStats(), loadMonitor(), loadSkills()])
+  if (isFreeDemo) {
+    await checkHealth()
+    await Promise.allSettled([loadStats(), loadMonitor(), loadSkills()])
+  } else {
+    await Promise.allSettled([checkHealth(), loadStats(), loadMonitor(), loadSkills()])
+  }
 }
 
 async function checkHealth() {
@@ -705,7 +715,7 @@ async function sendMessage() {
   try {
     const response = await requestChat(request.backend, request.settings, content)
     if (!request.isCurrent()) return
-    if (response.conversationId && !settings.conversationId) {
+    if (response.conversationId && (isFreeDemo || !settings.conversationId)) {
       settings.conversationId = response.conversationId
       persist()
     }

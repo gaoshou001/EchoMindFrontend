@@ -57,7 +57,7 @@
         </div>
         <div>
           <span>路由置信度</span>
-          <strong>{{ lastResponse ? formatPercent(lastResponse.routingConfidence) : '—' }}</strong>
+          <strong>{{ lastResponse?.routingConfidence != null ? formatPercent(lastResponse.routingConfidence) : '—' }}</strong>
         </div>
       </div>
       <p v-if="lastResponse?.routingReason" class="routing-note">{{ lastResponse.routingReason }}</p>
@@ -75,6 +75,13 @@
           <pre>{{ formatJson(call.input || {}) }}</pre>
         </div>
         <p v-if="!lastTrace.trace.toolCalls?.length" class="muted">{{ lastTrace.trace.toolsUsed?.length ? lastTrace.trace.toolsUsed.join(' · ') : '本次没有记录到工具输入。' }}</p>
+      </details>
+      <details v-if="lastTrace?.trace?.sources?.length" class="inspector-tools">
+        <summary>知识来源 <span class="count-tag">{{ lastTrace.trace.sources.length }}</span></summary>
+        <div v-for="source in lastTrace.trace.sources" :key="source.id" class="trace-call-item">
+          <strong>[{{ source.id }}] {{ source.title }}</strong>
+          <p>{{ source.content }}</p>
+        </div>
       </details>
     </section>
     <section class="inspector-section">
