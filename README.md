@@ -2,6 +2,8 @@
 
 独立 Vue 前端项目，可同时连接 EchoMind Python 版本和 EchoMind Java 版本。
 
+Render 公网演示的填写参数与环境变量见 [Render 部署说明](RENDER_DEPLOYMENT.md)。
+
 项目目录：
 
 ```text
